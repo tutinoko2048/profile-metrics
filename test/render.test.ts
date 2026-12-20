@@ -123,6 +123,16 @@ describe("measure", () => {
     expect(await measureHeight(render())).toBeGreaterThan(500);
   }, 60_000);
 
+  test("measures lines as tall as Segoe UI sets them, whatever fonts this machine has", async () => {
+    const lines = Array.from({ length: 20 }, (_, i) => `line ${i}`).join("<br/>");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="99999"><style>svg { font-family: Arial, sans-serif; font-size: 14px; }</style><foreignObject x="0" y="0" width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="margin:0">${lines}</div><div xmlns="http://www.w3.org/1999/xhtml" id="metrics-end"></div></foreignObject></svg>`;
+    // Segoe UI lines are (2210 + 514) / 2048 × 14 = 18.6 px, 19 px once Chrome rounds the
+    // ascent and descent; Arial's are 16 px, which would make this about 50 px shorter
+    const height = await measureHeight(svg);
+    expect(height).toBeGreaterThanOrEqual(Math.ceil(20 * 18.5 * 1.11 + 8));
+    expect(height).toBeLessThanOrEqual(Math.ceil(20 * 19.5 * 1.11 + 8));
+  }, 60_000);
+
   test("reports why an invalid image cannot be measured", async () => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><div>&</div></foreignObject></svg>`;
     await expect(measureHeight(svg)).rejects.toThrow("could not measure the image: invalid SVG");
