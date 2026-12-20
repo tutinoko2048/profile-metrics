@@ -84,9 +84,10 @@ runs:
       with:
         working-directory: ${{ github.action_path }}
         install: false
-        # The lockfile is outside the workspace, where pnpm/setup cannot hash it for its
-        # caches. An absolute path makes it skip them instead of failing.
-        cache-dependency-path: ${{ github.action_path }}/pnpm-lock.yaml
+        # pnpm/setup keys its caches on the lockfile, which it can only hash inside the
+        # workspace; the action's own is outside. Naming a file that does not exist makes it
+        # skip the caches, which an action that installs nothing does not need.
+        cache-dependency-path: ${{ runner.temp }}/profile-metrics-no-lockfile
     - shell: bash
       env:
         PROFILE_METRICS_INPUTS: ${{ toJSON(inputs) }}
