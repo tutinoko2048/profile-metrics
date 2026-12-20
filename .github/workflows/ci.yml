@@ -22,14 +22,17 @@ jobs:
       # The measure tests use the Chrome that ubuntu-latest ships with
       - run: bun test
 
-  # Runs the action itself, without committing, to check that it renders
+  # Runs the action itself, without committing, to check that it renders. The action is
+  # checked out in a subdirectory so that, as in a real workflow, it does not run from its own
+  # directory (no tsconfig.json there) and writes to the workspace root.
   action:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./
+        with:
+          path: action
+      - uses: ./action
         with:
           token: ${{ github.token }}
-          output: out/metrics.svg
           commit: false
-      - run: test -s out/metrics.svg && grep -q 'id="metrics-end"' out/metrics.svg
+      - run: test -s github-metrics.svg && grep -q 'id="metrics-end"' github-metrics.svg

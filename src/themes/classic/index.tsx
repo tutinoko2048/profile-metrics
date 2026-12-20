@@ -1,3 +1,6 @@
+/** @jsxImportSource #jsx */
+// The pragma keeps this file on the own JSX runtime when Bun runs from another directory,
+// where it does not read this project's tsconfig.json (as in a workflow that uses the action).
 import type { Config } from "../../config.ts";
 import type { ActivityEvent } from "../../data/activity.ts";
 import type { Profile } from "../../data/profile.ts";

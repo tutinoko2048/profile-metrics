@@ -1,10 +1,11 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { dirname, resolve } from "node:path";
 import type { Config } from "./config.ts";
 import { GitHubClient, GitHubError } from "./github/client.ts";
 
 export async function writeOutput(path: string, svg: string): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
+  // An absolute path: Bun's recursive mkdir fails with EEXIST on "."
+  await mkdir(dirname(resolve(path)), { recursive: true });
   await writeFile(path, svg);
 }
 
