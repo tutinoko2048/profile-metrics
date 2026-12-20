@@ -1,0 +1,38 @@
+{
+  "name": "profile-metrics",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Render GitHub profile metrics as an SVG, with no runtime dependencies",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tutinoko2048/profile-metrics.git"
+  },
+  "type": "module",
+  "imports": {
+    "#jsx/jsx-runtime": "./src/render/jsx-runtime.ts",
+    "#jsx/jsx-dev-runtime": "./src/render/jsx-runtime.ts"
+  },
+  "scripts": {
+    "start": "bun src/cli.ts",
+    "test": "bun test",
+    "check": "vp check",
+    "fmt": "vp fmt"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "vite-plus": "^1.11.1"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12.30.0",
+      "onFail": "download"
+    },
+    "runtime": {
+      "name": "bun",
+      "version": "^1.5.0",
+      "onFail": "download"
+    }
+  }
+}

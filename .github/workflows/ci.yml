@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Installs pnpm and Bun from devEngines, then runs pnpm install
+      - uses: pnpm/setup@9a03ad2bcf699975e2bfd1b2b9d3c54f76b1a56b # v3.2.0
+        with:
+          cache: true
+          require-lockfile: true
+      - run: pnpm exec vp check
+      - run: bun scripts/check-versions.ts
+      # The measure tests use the Chrome that ubuntu-latest ships with
+      - run: bun test

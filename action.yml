@@ -1,0 +1,91 @@
+name: profile-metrics
+description: Render GitHub profile metrics as an SVG and commit it to your repository
+author: tutinoko2048
+branding:
+  icon: bar-chart-2
+  color: blue
+
+inputs:
+  token:
+    description: >-
+      Token used to read your profile. A classic token with `repo` and `read:org`
+      includes private contributions; add `read:packages` to count container packages.
+    required: true
+  user:
+    description: Account to render
+    default: ${{ github.repository_owner }}
+  output:
+    description: Path of the image, also its path in the repository when committing
+    default: github-metrics.svg
+  sections:
+    description: >-
+      Sections to show, in this order: header, activity, community, repositories,
+      recent-activity, footer
+    default: header, activity, community, repositories, recent-activity, footer
+  timezone:
+    description: IANA time zone for dates, such as Asia/Tokyo
+    default: ""
+  ignored-users:
+    description: Users and commit emails to leave out of recent activity
+    default: github-actions[bot], dependabot[bot], dependabot-preview[bot], actions-user, action@github.com
+  repositories-limit:
+    description: How many of your most recently updated repositories to count (0 to 1000)
+    default: "100"
+  repositories-forks:
+    description: Count forks too
+    default: "false"
+  repositories-affiliations:
+    description: Which repositories to count (owner, collaborator, organization_member)
+    default: owner
+  recent-activity-days:
+    description: How many days back recent activity goes (0 for no limit)
+    default: "14"
+  recent-activity-limit:
+    description: How many events to show
+    default: "5"
+  recent-activity-load:
+    description: How many events to read from the API (at most 300)
+    default: "300"
+  recent-activity-visibility:
+    description: public shows events of public repositories only; all also shows private ones
+    default: public
+  recent-activity-types:
+    description: >-
+      Events to show: all, or a list of push, pr, review, comment, issue, release,
+      ref/create, ref/delete, fork, star, wiki, member, public
+    default: all
+  recent-activity-skipped-repositories:
+    description: Repositories to leave out of recent activity ("repo" or "owner/repo")
+    default: ""
+  recent-activity-timestamps:
+    description: Show when each event happened
+    default: "false"
+  commit:
+    description: Commit the image to `commit-repository`
+    default: "true"
+  commit-token:
+    description: Token used to commit the image
+    default: ${{ github.token }}
+  commit-repository:
+    description: Repository the image is committed to
+    default: ${{ github.repository }}
+  commit-branch:
+    description: Branch the image is committed to (default branch if empty)
+    default: ""
+  commit-message:
+    description: Commit message
+    default: "chore: update metrics [skip ci]"
+
+runs:
+  using: composite
+  steps:
+    # Keep the Bun version in sync with pnpm-lock.yaml (checked in CI)
+    - uses: pnpm/setup@9a03ad2bcf699975e2bfd1b2b9d3c54f76b1a56b # v3.2.0
+      with:
+        version: 12.30.1
+        runtime: bun@1.5.0
+        install: false
+    - shell: bash
+      env:
+        PROFILE_METRICS_INPUTS: ${{ toJSON(inputs) }}
+      run: bun "$GITHUB_ACTION_PATH/src/cli.ts"
