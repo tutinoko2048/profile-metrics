@@ -122,4 +122,9 @@ describe("measure", () => {
     // A parse error replaces the document, so #metrics-end would not be found
     expect(await measureHeight(render())).toBeGreaterThan(500);
   }, 60_000);
+
+  test("reports why an invalid image cannot be measured", async () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><div>&</div></foreignObject></svg>`;
+    await expect(measureHeight(svg)).rejects.toThrow("could not measure the image: invalid SVG");
+  }, 60_000);
 });

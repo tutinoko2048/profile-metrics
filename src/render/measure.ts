@@ -9,6 +9,24 @@ import { pathToFileURL } from "node:url";
  */
 export const PADDING = { relative: 1.11, absolute: 8 };
 
+/**
+ * Waits up to 10 s for the document to load and `#metrics-end` to exist, then returns
+ * where it is drawn. Otherwise returns why not: the XML parse error, or the page state.
+ */
+const MEASURE = `(async () => {
+  for (let waited = 0; waited < 10000; waited += 50) {
+    const error = document.querySelector("parsererror");
+    if (error) return "invalid SVG: " + error.textContent.replace(/\\s+/g, " ").trim();
+    const end = document.querySelector("#metrics-end");
+    if (end && document.readyState === "complete") {
+      await document.fonts.ready;
+      return end.getBoundingClientRect().y;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return "#metrics-end not found (" + location.href + ", " + document.readyState + ")";
+})()`;
+
 /** Measures where `#metrics-end` is drawn and returns the padded height of the image. */
 export async function measureHeight(svg: string): Promise<number> {
   const directory = await mkdtemp(join(tmpdir(), "profile-metrics-"));
@@ -22,12 +40,10 @@ export async function measureHeight(svg: string): Promise<number> {
       backend: process.platform === "darwin" ? "webkit" : { type: "chrome", url: false },
     });
     await view.navigate(pathToFileURL(file).href);
-    const y = await view.evaluate(
-      `document.fonts.ready.then(() => document.querySelector("#metrics-end").getBoundingClientRect().y)`,
-    );
-    if (typeof y !== "number" || !Number.isFinite(y))
-      throw new Error("could not measure the image");
-    return Math.max(1, Math.ceil(y * PADDING.relative + PADDING.absolute));
+    const result = await view.evaluate(MEASURE);
+    if (typeof result !== "number" || !Number.isFinite(result))
+      throw new Error(`could not measure the image: ${String(result)}`);
+    return Math.max(1, Math.ceil(result * PADDING.relative + PADDING.absolute));
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
