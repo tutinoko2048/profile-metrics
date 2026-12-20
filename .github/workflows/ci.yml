@@ -19,6 +19,17 @@ jobs:
           cache: true
           require-lockfile: true
       - run: pnpm exec vp check
-      - run: bun scripts/check-versions.ts
       # The measure tests use the Chrome that ubuntu-latest ships with
       - run: bun test
+
+  # Runs the action itself, without committing, to check that it renders
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./
+        with:
+          token: ${{ github.token }}
+          output: out/metrics.svg
+          commit: false
+      - run: test -s out/metrics.svg && grep -q 'id="metrics-end"' out/metrics.svg

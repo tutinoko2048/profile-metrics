@@ -189,7 +189,7 @@ importers:
         specifier: ^1.5.0
         version: 1.5.0
       bun:
-        specifier: runtime:^1.5.0
+        specifier: runtime:1.5.0
         version: runtime:1.5.0
       vite-plus:
         specifier: ^1.11.1
