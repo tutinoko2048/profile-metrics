@@ -41,8 +41,13 @@ export async function measureHeight(svg: string): Promise<number> {
     });
     await view.navigate(pathToFileURL(file).href);
     const result = await view.evaluate(MEASURE);
-    if (typeof result !== "number" || !Number.isFinite(result))
-      throw new Error(`could not measure the image: ${String(result)}`);
+    if (typeof result !== "number" || !Number.isFinite(result)) {
+      // The start of the file is the svg element, which holds no profile data
+      const written = await Bun.file(file).text();
+      throw new Error(
+        `could not measure the image: ${String(result)} (wrote ${written.length} characters to ${file}, starting ${JSON.stringify(written.slice(0, 60))})`,
+      );
+    }
     return Math.max(1, Math.ceil(result * PADDING.relative + PADDING.absolute));
   } finally {
     await rm(directory, { recursive: true, force: true });
