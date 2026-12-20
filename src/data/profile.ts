@@ -83,7 +83,7 @@ interface RepositoriesQuery {
         isFork: boolean;
         forkCount: number | null;
         watchers: Count | null;
-        stargazers: Count | null;
+        stargazerCount: number | null;
         releases: Count | null;
         licenseInfo: License | null;
       } | null)[];
@@ -151,7 +151,7 @@ function repositoriesQuery({ forks, viewer }: { forks: boolean; viewer: boolean 
             isFork
             forkCount
             watchers { totalCount }
-            stargazers { totalCount }
+            stargazerCount
             releases { totalCount }
             licenseInfo { name spdxId nickname }
           }
@@ -259,7 +259,7 @@ async function fetchRepositories(
     const page: RepositoriesQuery["user"]["repositories"] = response.user.repositories;
     for (const repository of page.nodes) {
       if (!repository) continue;
-      totals.stargazers += repository.stargazers?.totalCount ?? 0;
+      totals.stargazers += repository.stargazerCount ?? 0;
       totals.forks += repository.forkCount ?? 0;
       totals.watchers += repository.watchers?.totalCount ?? 0;
       totals.releases += repository.releases?.totalCount ?? 0;
