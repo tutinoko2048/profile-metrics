@@ -1,5 +1,5 @@
 import type { Config } from "../config.ts";
-import type { GitHubClient } from "../github/client.ts";
+import type { GitHubClient, PartialData } from "../github/client.ts";
 
 export interface License {
   name: string;
@@ -78,14 +78,15 @@ interface RepositoriesQuery {
   user: {
     repositories: {
       pageInfo: { hasNextPage: boolean; endCursor: string | null };
-      nodes: {
+      /** A node, or any of its fields, is null when the token may not read it. */
+      nodes: ({
         isFork: boolean;
-        forkCount: number;
-        watchers: Count;
-        stargazers: Count;
-        releases: Count;
+        forkCount: number | null;
+        watchers: Count | null;
+        stargazers: Count | null;
+        releases: Count | null;
         licenseInfo: License | null;
-      }[];
+      } | null)[];
     };
   };
 }
@@ -243,21 +244,25 @@ async function fetchRepositories(
   const licenses = new Map<string, { license: License; count: number }>();
   const query = repositoriesQuery(options);
 
+  const forbidden = new Set<string>();
   let after: string | null = null;
   let fetched = 0;
   while (fetched < options.limit) {
-    const response: RepositoriesQuery = await github.graphql<RepositoriesQuery>(query, {
-      login: options.login,
-      first: Math.min(100, options.limit - fetched),
-      after,
-      affiliations: options.affiliations.length ? options.affiliations : null,
-    });
-    const page = response.user.repositories;
+    const { data: response, forbidden: denied }: PartialData<RepositoriesQuery> =
+      await github.graphqlPartial<RepositoriesQuery>(query, {
+        login: options.login,
+        first: Math.min(100, options.limit - fetched),
+        after,
+        affiliations: options.affiliations.length ? options.affiliations : null,
+      });
+    for (const path of denied) forbidden.add(path);
+    const page: RepositoriesQuery["user"]["repositories"] = response.user.repositories;
     for (const repository of page.nodes) {
-      totals.stargazers += repository.stargazers.totalCount;
-      totals.forks += repository.forkCount;
-      totals.watchers += repository.watchers.totalCount;
-      totals.releases += repository.releases.totalCount;
+      if (!repository) continue;
+      totals.stargazers += repository.stargazers?.totalCount ?? 0;
+      totals.forks += repository.forkCount ?? 0;
+      totals.watchers += repository.watchers?.totalCount ?? 0;
+      totals.releases += repository.releases?.totalCount ?? 0;
       if (repository.isFork) totals.forked++;
       const license = repository.licenseInfo;
       if (license?.spdxId) {
@@ -269,6 +274,12 @@ async function fetchRepositories(
     fetched += page.nodes.length;
     if (!page.pageInfo.hasNextPage || !page.pageInfo.endCursor || page.nodes.length === 0) break;
     after = page.pageInfo.endCursor;
+  }
+
+  if (forbidden.size) {
+    console.warn(
+      `repositories: the token may not read ${[...forbidden].join(", ")}; those are left out of the totals`,
+    );
   }
 
   // The first license with the highest count wins, as in lowlighter/metrics
